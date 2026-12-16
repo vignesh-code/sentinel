@@ -1,0 +1,43 @@
+# buf code generation (ADR-0005). Run with `make proto` (buf generate).
+#
+# WHY: from one .proto contract, buf writes matching Go and Python code
+# (message types and gRPC clients/servers), so both languages always agree.
+#
+# Example: proto/sentinel/v1/alert.proto defines `message Alert`. After
+# `buf generate`:
+#   Go:     import alertv1 "github.com/vignesh-code/sentinel/libs/go/gen/sentinel/v1"
+#   Python: from sentinel.v1 import alert_pb2
+#
+# Generated code is never edited by hand (design doc §4).
+#
+# Plugins run remotely on the Buf Schema Registry, so nothing extra is
+# installed locally. No .proto files exist until M2.
+version: v2
+
+managed:
+  # Managed mode sets per-language options (like Go's import path) here,
+  # so .proto files don't need language-specific lines.
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/vignesh-code/sentinel/libs/go/gen
+
+plugins:
+  # ---- Go -> libs/go/gen/sentinel/v1/ ----
+  - remote: buf.build/protocolbuffers/go
+    out: libs/go/gen
+    opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: libs/go/gen
+    opt: paths=source_relative
+
+  # ---- Python -> libs/python/sentinel-proto/src/sentinel/v1/ ----
+  # Generated Python imports itself absolutely ("from sentinel.v1 import ..."),
+  # so `sentinel` must be a top-level package. That's why it gets its own small
+  # package instead of a gen/ folder inside sentinel-core (see ADR-0005).
+  - remote: buf.build/protocolbuffers/python
+    out: libs/python/sentinel-proto/src
+  - remote: buf.build/protocolbuffers/pyi   # type stubs so pyright understands it
+    out: libs/python/sentinel-proto/src
+  - remote: buf.build/grpc/python
+    out: libs/python/sentinel-proto/src

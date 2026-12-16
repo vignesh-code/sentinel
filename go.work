@@ -1,0 +1,19 @@
+// Go workspace for Sentinel (ADR-0004).
+//
+// WHY: each service and shared lib is its own Go module (its own go.mod), so
+// each declares only the dependencies it uses. This file joins them for local
+// development and CI: a module listed here is used straight from disk.
+//
+// Example: services/router imports github.com/vignesh-code/sentinel/libs/go.
+// Without this file, router's go.mod would need
+//     replace github.com/vignesh-code/sentinel/libs/go => ../../libs/go
+// With it, edits in libs/go are seen by the router immediately.
+//
+// Docker builds do NOT use this file (they set GOWORK=off), so each
+// Dockerfile copies the shared modules it needs explicitly.
+//
+// Add modules as they are created (M0 tasks 5 and 6):
+//     go work use ./libs/go
+//     go work use ./services/router
+
+go 1.27

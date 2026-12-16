@@ -1,0 +1,127 @@
+# =============================================================================
+# Python workspace root for Sentinel (ADR-0003)
+# =============================================================================
+#
+# WHY THIS FILE EXISTS
+# The repo holds several Python projects (a shared library, the runtime
+# service, later more). Each has its own pyproject.toml. This root file ties
+# them together into one *workspace*:
+#   - one virtual environment (.venv) at the repo root
+#   - one lockfile (uv.lock) with the exact version of every dependency
+#   - members use each other straight from disk: edit libs/python/sentinel-core
+#     and services/runtime sees the change immediately, with no publishing
+#
+# It also holds the settings for ruff, pyright, pytest and coverage, so every
+# Python project follows the same rules.
+#
+# This root is "virtual": it is not a package itself (it has no [project]
+# table). It only lists members and the shared dev tools.
+# =============================================================================
+
+[tool.uv.workspace]
+# Each member is a folder with its own pyproject.toml.
+# Add members in M0 task 7, once those files exist (uv refuses a member folder
+# without one):
+#   "libs/python/sentinel-core",
+#   "services/runtime",
+# From M2: "libs/python/sentinel-proto" (generated Protobuf code, ADR-0005).
+members = []
+
+[tool.uv]
+# Oldest uv that may run this workspace. The exact version is pinned in
+# .mise.toml; this only stops a much older uv from misreading the config.
+required-version = ">=0.12"
+
+# Dev tools shared by the whole workspace. `uv sync` installs them into .venv.
+# ruff and pyright are pinned exactly: a new version can add rules or change
+# inference, so upgrades happen in their own PR. uv.lock pins the rest.
+[dependency-groups]
+dev = [
+  "ruff==0.17.7",
+  "pyright==1.1.414",
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+]
+
+# =============================================================================
+# ruff: linter and formatter
+# =============================================================================
+# A linter reads code without running it and flags likely bugs and style
+# problems. A formatter rewrites layout (spacing, quotes, line breaks) so
+# nobody argues about it in review.
+#
+# Example: `except:` hides every error, including Ctrl-C. Rule E722 flags it.
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+# Generated code is never edited by hand, so never linted.
+extend-exclude = ["**/gen/**", "libs/python/sentinel-proto/**"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W",  # pycodestyle: basic style errors and warnings
+  "F",       # pyflakes: unused imports, undefined names
+  "I",       # isort: import order
+  "B",       # bugbear: likely bugs (mutable default arguments, ...)
+  "UP",      # pyupgrade: use modern syntax for our Python version
+  "SIM",     # simplify: needlessly complex code
+  "N",       # pep8-naming: naming conventions
+  "S",       # bandit: security issues (shell injection, hard-coded passwords)
+  "ASYNC",   # async pitfalls (blocking calls inside async functions)
+  "PT",      # pytest style
+  "RUF",     # ruff's own rules
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain `assert` (S101) and fake secrets like "test-key" (S105, S106).
+"**/tests/**" = ["S101", "S105", "S106"]
+
+[tool.ruff.lint.isort]
+# Our own packages sort as a separate group after third-party imports.
+known-first-party = ["sentinel_core", "sentinel_runtime", "sentinel"]
+
+# =============================================================================
+# pyright: static type checker
+# =============================================================================
+# Python does not check types before running. pyright does, by reading type
+# hints. Strict mode also complains when a type is *unknown*.
+#
+# Example:
+#   def total(items): return sum(items)          # strict: "items" type unknown
+#   def total(items: list[int]) -> int: ...      # ok; total(["a"]) now fails
+#                                                # the check, before it runs.
+# Rule (ADR-0003): relax a check in one file only, with a comment saying why.
+[tool.pyright]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+include = ["libs/python", "services"]
+exclude = ["**/gen", "libs/python/sentinel-proto", "**/.venv", "**/__pycache__"]
+# A `# type: ignore` that is no longer needed is an error, so ignores don't rot.
+reportUnnecessaryTypeIgnoreComment = "error"
+
+# =============================================================================
+# pytest: test runner
+# =============================================================================
+# Unit tests are fast and need nothing running. Integration tests start real
+# Postgres or Kafka with Testcontainers, so they are slow and need Docker.
+# By default only unit tests run. Run integration tests with:
+#   uv run pytest -m integration
+[tool.pytest.ini_options]
+addopts = ["--strict-markers", "-m", "not integration"]
+markers = [
+  "integration: needs real infrastructure (Docker, Testcontainers); skipped by default",
+]
+
+# =============================================================================
+# coverage: which lines the tests executed
+# =============================================================================
+# Reported, not enforced, in M0 (design doc §6.8). A threshold comes later.
+[tool.coverage.run]
+branch = true
+omit = ["**/gen/**", "**/tests/**"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

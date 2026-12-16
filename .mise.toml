@@ -1,0 +1,24 @@
+# Pinned tool versions for Sentinel (ADR-0007).
+# A fresh clone runs `mise install && make setup` and gets exactly these versions.
+# CI installs from this same file with the mise GitHub Action.
+#
+# Upgrading a tool: change one line here in its own PR, and let CI validate it.
+# Language versions must stay in step with go.mod (`go 1.27`) and pyproject.toml
+# (`requires-python`). uv reads the Python minor version from .python-version.
+
+[tools]
+# Languages
+go = "1.27.5"
+python = "3.14.11"
+
+# Python package manager (ADR-0003)
+uv = "0.13.15"
+
+# Protobuf lint, breaking-change checks and codegen (ADR-0005)
+buf = "1.76.0"
+
+# Go lint; its `fmt` command also runs gofumpt (ADR-0004)
+golangci-lint = "2.16.0"
+
+# Git hooks (design doc §6.6)
+pre-commit = "4.7.0"

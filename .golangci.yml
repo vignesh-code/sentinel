@@ -1,0 +1,66 @@
+# golangci-lint configuration (ADR-0004), v2 format.
+#
+# WHY: a linter reads code without running it and flags likely bugs.
+# golangci-lint runs many linters in one pass with this one config.
+#
+# Example of what these rules catch in a single line:
+#     resp, _ := http.Get(url)
+#   errcheck  -> the error is ignored
+#   noctx     -> the request has no context, so it can't be cancelled or timed out
+#   bodyclose -> resp.Body is never closed, leaking a connection
+#
+# Commands:
+#   golangci-lint run              full lint (make lint, CI)
+#   golangci-lint run --fast-only  quick subset for pre-commit
+#   golangci-lint fmt              format with gofumpt + goimports (make fmt)
+version: "2"
+
+run:
+  # Integration tests are behind a build tag; lint them too.
+  build-tags:
+    - integration
+
+linters:
+  # "standard" = errcheck, govet, ineffassign, staticcheck, unused
+  default: standard
+  enable:
+    - bodyclose      # HTTP response bodies must be closed
+    - contextcheck   # pass the caller's context down instead of creating a new one
+    - errorlint      # compare wrapped errors with errors.Is / errors.As, not ==
+    - gosec          # security: weak crypto, file permissions, SQL built from strings
+    - misspell       # common English spelling mistakes in comments and strings
+    - noctx          # HTTP requests and SQL queries must take a context
+    - revive         # style: exported names documented, naming conventions
+    - sloglint       # consistent log/slog usage (key-value pairs, no mixed styles)
+    - unconvert      # remove type conversions that do nothing
+    - unparam        # function parameters that are always the same value
+    - usestdlibvars  # use http.MethodGet, http.StatusOK instead of "GET", 200
+  settings:
+    sloglint:
+      # Logs are JSON (design doc §6.3): always use key-value pairs.
+      kv-only: true
+  exclusions:
+    # Skip warnings that well-known Go idioms trigger by design.
+    presets:
+      - comments
+      - std-error-handling
+    paths:
+      - ".*/gen/.*"   # generated Protobuf code (ADR-0005)
+    rules:
+      # Tests may use weak randomness, fixed temp paths, etc.
+      - path: _test\.go
+        linters:
+          - gosec
+
+formatters:
+  enable:
+    - gofumpt    # stricter gofmt
+    - goimports  # adds/removes imports and groups them
+  settings:
+    goimports:
+      # Our own packages form a separate import group after third-party ones.
+      local-prefixes:
+        - github.com/vignesh-code/sentinel
+  exclusions:
+    paths:
+      - ".*/gen/.*"

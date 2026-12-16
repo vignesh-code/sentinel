@@ -1,0 +1,32 @@
+# buf configuration (ADR-0005): Protobuf lint and breaking-change rules.
+#
+# WHY: .proto files are the contract between services written in different
+# languages. buf checks two things on every PR:
+#   lint      -> the contract follows consistent naming and layout rules
+#   breaking  -> the change won't break code already using the contract
+#
+# Example of a breaking change that still compiles:
+#     message Alert { string alert_id = 1; }   ->   message Alert { string id = 1; }
+#   Binary clients keep working (same field number), but every JSON client
+#   still sending "alert_id" silently loses that field. `buf breaking` fails it.
+#
+# Commands:
+#   buf lint
+#   buf format -w
+#   buf breaking --against '.git#branch=main'
+version: v2
+
+modules:
+  # Files under proto/ are imported as "sentinel/v1/alert.proto", etc.
+  - path: proto
+
+lint:
+  use:
+    # Google/buf's recommended rule set: package versions (sentinel.v1),
+    # file layout matching packages, snake_case fields, enum zero values...
+    - STANDARD
+
+breaking:
+  use:
+    # Strictest level: no deleting, renaming or retyping anything in a file.
+    - FILE
