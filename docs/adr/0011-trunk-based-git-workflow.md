@@ -32,7 +32,9 @@ We need a branching and merging model that keeps the trunk always releasable, ke
 ## Decision
 
 We choose **Option A**:
-- **`main`** is the trunk and is **protected**: no direct pushes; the CI jobs in design doc §6.5 are required checks.
+- **`main`** is the trunk and the repository's default branch on GitHub. It is **protected**: no direct pushes or force pushes; the CI jobs in design doc §6.5 are required checks.
+- **Solo project: 0 required approvals.** There is no second reviewer, so **CI is the gate**. A PR merges when every required check is green. Self-review still happens: read your own diff in the PR before merging.
+- Protection **applies to admins too** ("Do not allow bypassing the above settings"). Otherwise the repo owner, the only contributor, could skip CI and the protection would protect nothing.
 - Work happens on **short-lived branches** (ideally merged within a few days).
 - **Squash merge only.** One PR = one commit on `main`.
 - The **PR title must be a Conventional Commit** (`feat:`, `fix:`, `chore:`, `docs:`, …), checked by a CI action. It becomes the squash commit message.
@@ -47,13 +49,13 @@ We choose **Option A**:
 **Bad / what we give up**
 - Individual commits on a branch are lost after squashing; the PR keeps them.
 - Large features must be split into small PRs.
+- With no human reviewer, design mistakes that CI can't detect are caught only by self-review.
+- Even a one-line fix needs a branch and a PR, since direct pushes to `main` are blocked.
 
 ## Revisit when
 
-We start versioned releases (M11) and need release branches or tags with backports.
-
-TODO(review): the repo's current default branch is `master`; rename it to `main` (locally and on GitHub) before branch protection is set up (M0 task 13).
-TODO(review): decide on the number of required approvals (a solo project may need 0 with CI as the only gate).
+- A second contributor joins: require **1 approval** and enable CODEOWNERS review.
+- We start versioned releases (M11) and need release branches or tags with backports.
 
 ## Links
 
