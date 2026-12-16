@@ -17,3 +17,5 @@
 //     go work use ./services/router
 
 go 1.27
+
+use ./libs/go
